@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Copy, HeartHandshake, MessageCircle, RotateCcw } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Copy, HeartHandshake, MessageCircle, RotateCcw, UserRound } from 'lucide-react';
 import { ARTICLES } from '../data/articles';
 
 const PRINCIPLES = [
@@ -15,6 +15,7 @@ export default function DialoguePage() {
   const [articleId, setArticleId] = useState(ARTICLES.some((item) => item.id === initialId) ? initialId : ARTICLES[0]?.id || '');
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
+  const [showLoginInfo, setShowLoginInfo] = useState(false);
   const article = useMemo(() => ARTICLES.find((item) => item.id === articleId), [articleId]);
 
   const copyDraft = async () => {
@@ -42,6 +43,31 @@ export default function DialoguePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <section className="lg:col-span-3 bg-white p-5 sm:p-6 rounded-2xl border border-stone-200">
+          <div className="mb-6 rounded-xl border border-stone-200 bg-stone-50 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-stone-900">Pilih cara berpartisipasi</p>
+                <p className="text-xs text-stone-600 mt-1">Anda bisa langsung lanjut secara anonim. Login tidak wajib untuk melihat atau menyusun draf.</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-200 px-2.5 py-1 text-[11px] font-semibold text-stone-700">
+                <UserRound className="w-3.5 h-3.5" aria-hidden="true" /> Anonim aktif
+              </span>
+            </div>
+            <div className="mt-3 flex flex-col sm:flex-row gap-2">
+              <div className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-3">
+                <p className="text-sm font-semibold text-amber-950">Lanjut sebagai anonim</p>
+                <p className="text-xs text-amber-900/80 mt-0.5">Nama Anda tidak dicantumkan pada draf.</p>
+              </div>
+              <button type="button" onClick={() => setShowLoginInfo((value) => !value)} aria-expanded={showLoginInfo} className="inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/40">
+                <BadgeCheck className="w-4 h-4 text-amber-800" aria-hidden="true" /> Masuk
+              </button>
+            </div>
+            {showLoginInfo && <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3.5" role="status">
+              <p className="text-sm font-semibold text-indigo-950">Login belum tersedia</p>
+              <p className="text-xs leading-relaxed text-indigo-950/80 mt-1">Akun belum terhubung ke layanan autentikasi. Anda tetap bisa memakai latihan ini secara anonim; draf tidak dikirim dan tidak menampilkan identitas.</p>
+              <button type="button" onClick={() => setShowLoginInfo(false)} className="mt-2 text-xs font-semibold text-indigo-900 underline underline-offset-2">Tutup</button>
+            </div>}
+          </div>
           <div className="flex items-center gap-2 mb-4">
             <MessageCircle className="w-5 h-5 text-amber-800" aria-hidden="true" />
             <h2 className="text-lg font-bold text-stone-900">Latihan menanggapi perbedaan</h2>

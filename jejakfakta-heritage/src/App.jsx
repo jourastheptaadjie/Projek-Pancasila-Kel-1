@@ -18,10 +18,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <FavoritesProvider>
+      <a href="#main-content" className="skip-link">Lewati ke konten utama</a>
       <ScrollToTop />
       <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900 font-sans">
         <Navbar />
-        <main className="flex-1">
+        <main id="main-content" tabIndex="-1" className="flex-1">
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<HomePage />} />

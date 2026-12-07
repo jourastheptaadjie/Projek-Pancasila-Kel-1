@@ -11,6 +11,7 @@ import {
   Bookmark,
   BookmarkCheck,
   MessageCircle,
+  Clock3,
 } from 'lucide-react';
 import { ARTICLES } from '../data/articles';
 import { STATUS_CONFIG } from '../data/statusConfig';
@@ -31,7 +32,7 @@ function buildEthicalShareText(article) {
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
 
   const lines = [
-    `[Klarifikasi Etis — JejakFakta Heritage]`,
+    `[Klarifikasi Etis â€” JejakFakta Heritage]`,
     `Status: ${statusLabel}`,
     `Topik: ${article.title}`,
     '',
@@ -152,7 +153,7 @@ export default function ArticleDetailPage() {
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-stone-900 mb-2">Artikel tidak ditemukan</h1>
         <Link to="/direktori" className="text-amber-800 font-semibold hover:underline">
-          ← Kembali ke Direktori
+          â† Kembali ke Direktori
         </Link>
       </div>
     );
@@ -178,7 +179,7 @@ export default function ArticleDetailPage() {
               </span>
             )}
             <span className="text-sm text-stone-500">
-              {article.region} • {formatTanggalIndonesia(article.publishedAt)}
+              {article.region} â€¢ {formatTanggalIndonesia(article.publishedAt)}
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-stone-900 leading-tight">
@@ -239,6 +240,29 @@ export default function ArticleDetailPage() {
           </p>
         </section>
 
+        <details className="mb-8 bg-white rounded-xl border border-stone-200 group">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-3 p-4 sm:p-5 font-semibold text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 rounded-xl">
+            <span className="flex items-center gap-2"><Clock3 className="w-4 h-4 text-amber-800" aria-hidden="true" /> Riwayat perubahan telaah</span>
+            <span className="text-xs text-stone-500 group-open:hidden">Buka</span><span className="text-xs text-stone-500 hidden group-open:inline">Tutup</span>
+          </summary>
+          <div className="px-5 pb-5">
+            <p className="text-xs text-stone-600 mb-4">Tanggal publikasi awal dan revisi dicatat terpisah. Riwayat menampilkan perubahan yang tercatat pada artikel ini.</p>
+            <ol className="border-l-2 border-amber-200 ml-2 space-y-4">
+              <li className="relative pl-5">
+                <span className="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-amber-700 ring-4 ring-white" aria-hidden="true" />
+                <p className="text-xs font-semibold text-stone-500">{formatTanggalIndonesia(article.publishedAt)} · Publikasi awal</p>
+                <p className="text-sm text-stone-800 mt-0.5">Telaah pertama kali diterbitkan.</p>
+              </li>
+              {(article.revisions || []).map((revision, index) => <li key={`${revision.date}-${index}`} className="relative pl-5">
+                <span className="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-indigo-700 ring-4 ring-white" aria-hidden="true" />
+                <p className="text-xs font-semibold text-stone-500">{formatTanggalIndonesia(revision.date)} · Revisi</p>
+                <p className="text-sm font-semibold text-stone-900 mt-0.5">{revision.title}</p>
+                {revision.summary && <p className="text-sm text-stone-700 mt-0.5">{revision.summary}</p>}
+              </li>)}
+              {(!article.revisions || article.revisions.length === 0) && <li className="pl-5 text-xs text-stone-500">Belum ada revisi setelah publikasi awal yang tercatat.</li>}
+            </ol>
+          </div>
+        </details>
         {/* Hasil Penelusuran & Bukti */}
         <section className="mb-8">
           <h2 className="text-xl font-bold text-stone-900 mb-3 flex items-center gap-2">
@@ -318,7 +342,7 @@ export default function ArticleDetailPage() {
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-xl font-bold text-stone-900">Telaah Terkait</h2>
             <Link to="/direktori" className="text-sm font-semibold text-amber-800 hover:underline">
-              Jelajahi Direktori →
+              Jelajahi Direktori â†’
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

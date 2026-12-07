@@ -1,9 +1,29 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ShieldCheck, Menu, X } from 'lucide-react';
+import { Accessibility, ShieldCheck, Menu, X } from 'lucide-react';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [showAccessibility, setShowAccessibility] = useState(false);
+  const [accessibility, setAccessibility] = useState(() => {
+    try {
+      return { largeText: false, highContrast: false, reduceMotion: false, ...JSON.parse(localStorage.getItem('jejakfakta-a11y') || '{}') };
+    } catch {
+      return { largeText: false, highContrast: false, reduceMotion: false };
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('a11y-large-text', accessibility.largeText);
+    root.classList.toggle('a11y-high-contrast', accessibility.highContrast);
+    root.classList.toggle('a11y-reduce-motion', accessibility.reduceMotion);
+    try { localStorage.setItem('jejakfakta-a11y', JSON.stringify(accessibility)); } catch { /* Preference storage is optional */ }
+  }, [accessibility]);
+
+  const toggleAccessibility = (key) => {
+    setAccessibility((current) => ({ ...current, [key]: !current[key] }));
+  };
 
   const navItems = [
     { to: '/', label: 'Beranda' },
@@ -32,7 +52,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Menu */}
-        <nav className="hidden md:flex items-center gap-1" aria-label="Navigasi utama">
+        <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi utama">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -51,11 +71,32 @@ export default function Navbar() {
           ))}
         </nav>
 
+        <div className="relative">
+          <button type="button" onClick={() => setShowAccessibility((open) => !open)} aria-expanded={showAccessibility} aria-controls="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="p-2 rounded-lg text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+            <Accessibility className="w-5 h-5" aria-hidden="true" />
+          </button>
+          {showAccessibility && <section id="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div><h2 className="text-sm font-bold text-stone-900">Aksesibilitas</h2><p className="text-xs text-stone-600 mt-0.5">Sesuaikan tampilan agar lebih nyaman dibaca.</p></div>
+              <button type="button" onClick={() => setShowAccessibility(false)} className="text-xs font-semibold text-stone-600 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 rounded">Tutup</button>
+            </div>
+            <div className="space-y-2">
+              {[
+                ['largeText', 'Teks lebih besar'],
+                ['highContrast', 'Kontras tinggi'],
+                ['reduceMotion', 'Kurangi animasi'],
+              ].map(([key, label]) => <button key={key} type="button" aria-pressed={accessibility[key]} onClick={() => toggleAccessibility(key)} className={`w-full flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 ${accessibility[key] ? 'border-amber-500 bg-amber-50 text-amber-950' : 'border-stone-200 text-stone-700 hover:bg-stone-50'}`}>
+                {label}<span aria-hidden="true" className={`w-9 h-5 rounded-full p-0.5 transition-colors ${accessibility[key] ? 'bg-amber-800' : 'bg-stone-300'}`}><span className={`block w-4 h-4 rounded-full bg-white transition-transform ${accessibility[key] ? 'translate-x-4' : ''}`} /></span>
+              </button>)}
+            </div>
+          </section>}
+        </div>
+
         {/* Mobile Toggle */}
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100"
+          className="lg:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100"
           aria-label="Toggle Menu"
           aria-expanded={isOpen}
           aria-controls="mobile-navigation"
@@ -73,7 +114,7 @@ export default function Navbar() {
         <nav
           id="mobile-navigation"
           aria-label="Navigasi mobile"
-          className="md:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-1"
+          className="lg:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-1"
         >
           {navItems.map((item) => (
             <NavLink
