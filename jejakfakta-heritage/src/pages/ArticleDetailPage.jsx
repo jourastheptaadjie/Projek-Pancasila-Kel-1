@@ -32,7 +32,7 @@ function buildEthicalShareText(article) {
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
 
   const lines = [
-    `[Klarifikasi Etis â€” JejakFakta Heritage]`,
+    `[Klarifikasi Etis — JejakFakta Heritage]`,
     `Status: ${statusLabel}`,
     `Topik: ${article.title}`,
     '',
@@ -153,7 +153,7 @@ export default function ArticleDetailPage() {
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
         <h1 className="text-2xl font-bold text-stone-900 mb-2">Artikel tidak ditemukan</h1>
         <Link to="/direktori" className="text-amber-800 font-semibold hover:underline">
-          â† Kembali ke Direktori
+          ← Kembali ke Direktori
         </Link>
       </div>
     );
@@ -179,7 +179,7 @@ export default function ArticleDetailPage() {
               </span>
             )}
             <span className="text-sm text-stone-500">
-              {article.region} â€¢ {formatTanggalIndonesia(article.publishedAt)}
+              {article.region} • {formatTanggalIndonesia(article.publishedAt)}
             </span>
           </div>
           <h1 className="text-2xl sm:text-4xl font-extrabold text-stone-900 leading-tight">
@@ -342,7 +342,7 @@ export default function ArticleDetailPage() {
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-xl font-bold text-stone-900">Telaah Terkait</h2>
             <Link to="/direktori" className="text-sm font-semibold text-amber-800 hover:underline">
-              Jelajahi Direktori â†’
+              Jelajahi Direktori →
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
