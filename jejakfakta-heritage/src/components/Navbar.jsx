@@ -7,26 +7,54 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { session, openLogin, signOut } = useAuth();
   const user = session?.user;
-  const displayName = user?.user_metadata?.full_name || user?.email || 'Akun';
+
+  const displayName =
+    user?.user_metadata?.full_name?.trim() ||
+    user?.user_metadata?.name?.trim() ||
+    user?.email?.split('@')[0] ||
+    'Akun';
+
+  const words = displayName.split(/\s+/);
+  const firstInitial = Array.from(words[0])[0];
+  const lastInitial =
+    words.length > 1 ? Array.from(words[words.length - 1])[0] : '';
+  const initials = (firstInitial + lastInitial).toLocaleUpperCase('id-ID');
+
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [accessibility, setAccessibility] = useState(() => {
+    const defaults = {
+      largeText: false,
+      highContrast: false,
+      reduceMotion: false,
+    };
+
     try {
-      return { largeText: false, highContrast: false, reduceMotion: false, ...JSON.parse(localStorage.getItem('jejakfakta-a11y') || '{}') };
+      const saved = localStorage.getItem('jejakfakta-a11y');
+      return { ...defaults, ...JSON.parse(saved || '{}') };
     } catch {
-      return { largeText: false, highContrast: false, reduceMotion: false };
+      return defaults;
     }
   });
 
   useEffect(() => {
     const root = document.documentElement;
+
     root.classList.toggle('a11y-large-text', accessibility.largeText);
     root.classList.toggle('a11y-high-contrast', accessibility.highContrast);
     root.classList.toggle('a11y-reduce-motion', accessibility.reduceMotion);
-    try { localStorage.setItem('jejakfakta-a11y', JSON.stringify(accessibility)); } catch { /* Preference storage is optional */ }
+
+    try {
+      localStorage.setItem('jejakfakta-a11y', JSON.stringify(accessibility));
+    } catch {
+      // Pengaturan tetap berlaku jika browser membatasi penyimpanan lokal.
+    }
   }, [accessibility]);
 
   const toggleAccessibility = (key) => {
-    setAccessibility((current) => ({ ...current, [key]: !current[key] }));
+    setAccessibility((current) => ({
+      ...current,
+      [key]: !current[key],
+    }));
   };
 
   const navItems = [
@@ -39,34 +67,37 @@ export default function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 bg-stone-50/95 backdrop-blur border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 shrink-0 rounded-lg bg-amber-800 text-amber-50 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+    <header className="sticky top-0 z-50 border-b border-stone-200 bg-stone-50/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-800 text-amber-50">
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </div>
+
           <div>
-            <span className="font-bold text-stone-900 tracking-tight block leading-none">
+            <span className="block font-bold leading-none tracking-tight text-stone-900">
               JejakFakta
             </span>
-            <span className="block mt-1 text-[10px] sm:text-[11px] font-medium text-amber-800 uppercase tracking-wider whitespace-nowrap">
-              Heritage & Digital Ethics
+            <span className="mt-1 block whitespace-nowrap text-[10px] font-medium uppercase tracking-wider text-amber-800 sm:text-[11px]">
+              Heritage &amp; Digital Ethics
             </span>
           </div>
         </Link>
 
-        {/* Desktop Menu */}
-        <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1" aria-label="Navigasi utama">
+        {/* Navigasi desktop */}
+        <nav
+          aria-label="Navigasi utama"
+          className="hidden items-center gap-0.5 xl:flex 2xl:gap-1"
+        >
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `px-2.5 2xl:px-3 py-2 rounded-lg text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'bg-amber-100 text-amber-950'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                `whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors 2xl:px-3 2xl:text-sm ${isActive
+                  ? 'bg-amber-100 text-amber-950'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
                 }`
               }
             >
@@ -75,71 +106,152 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Pengaturan aksesibilitas */}
           <div className="relative">
-            <button type="button" onClick={() => setShowAccessibility((open) => !open)} aria-expanded={showAccessibility} aria-controls="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="p-2 rounded-lg text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
-              <Accessibility className="w-5 h-5" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => setShowAccessibility((open) => !open)}
+              aria-expanded={showAccessibility}
+              aria-controls="accessibility-panel"
+              aria-label="Pengaturan aksesibilitas"
+              className="rounded-lg p-2 text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700"
+            >
+              <Accessibility className="h-5 w-5" aria-hidden="true" />
             </button>
-            {showAccessibility && <section id="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-4 shadow-xl">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div><h2 className="text-sm font-bold text-stone-900">Aksesibilitas</h2><p className="text-xs text-stone-600 mt-0.5">Sesuaikan tampilan agar lebih nyaman dibaca.</p></div>
-                <button type="button" onClick={() => setShowAccessibility(false)} className="text-xs font-semibold text-stone-600 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 rounded">Tutup</button>
-              </div>
-              <div className="space-y-2">
-                {[
-                  ['largeText', 'Teks lebih besar'],
-                  ['highContrast', 'Kontras tinggi'],
-                  ['reduceMotion', 'Kurangi animasi'],
-                ].map(([key, label]) => <button key={key} type="button" aria-pressed={accessibility[key]} onClick={() => toggleAccessibility(key)} className={`w-full flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 ${accessibility[key] ? 'border-amber-500 bg-amber-50 text-amber-950' : 'border-stone-200 text-stone-700 hover:bg-stone-50'}`}>
-                  {label}<span aria-hidden="true" className={`w-9 h-5 rounded-full p-0.5 transition-colors ${accessibility[key] ? 'bg-amber-800' : 'bg-stone-300'}`}><span className={`block w-4 h-4 rounded-full bg-white transition-transform ${accessibility[key] ? 'translate-x-4' : ''}`} /></span>
-                </button>)}
-              </div>
-            </section>}
+
+            {showAccessibility && (
+              <section
+                id="accessibility-panel"
+                aria-label="Pengaturan aksesibilitas"
+                className="absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-4 shadow-xl"
+              >
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold text-stone-900">
+                      Aksesibilitas
+                    </h2>
+                    <p className="mt-0.5 text-xs text-stone-600">
+                      Sesuaikan tampilan agar lebih nyaman dibaca.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAccessibility(false)}
+                    className="rounded text-xs font-semibold text-stone-600 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700"
+                  >
+                    Tutup
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    ['largeText', 'Teks lebih besar'],
+                    ['highContrast', 'Kontras tinggi'],
+                    ['reduceMotion', 'Kurangi animasi'],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={accessibility[key]}
+                      onClick={() => toggleAccessibility(key)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 ${accessibility[key]
+                          ? 'border-amber-500 bg-amber-50 text-amber-950'
+                          : 'border-stone-200 text-stone-700 hover:bg-stone-50'
+                        }`}
+                    >
+                      {label}
+                      <span
+                        aria-hidden="true"
+                        className={`h-5 w-9 rounded-full p-0.5 transition-colors ${accessibility[key] ? 'bg-amber-800' : 'bg-stone-300'
+                          }`}
+                      >
+                        <span
+                          className={`block h-4 w-4 rounded-full bg-white transition-transform ${accessibility[key] ? 'translate-x-4' : ''
+                            }`}
+                        />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
 
-          <span className="hidden sm:block h-5 w-px bg-stone-200" aria-hidden="true" />
+          <span
+            className="hidden h-5 w-px bg-stone-200 sm:block"
+            aria-hidden="true"
+          />
 
+          {/* Akun pengguna */}
           {user ? (
-            <>
-              <span className="hidden xl:inline-block max-w-[8.5rem] 2xl:max-w-[11rem] truncate rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700" title={displayName}>{displayName}</span>
-              <button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
-                <LogOut className="w-4 h-4" aria-hidden="true" /><span className="hidden sm:inline">Keluar</span>
+            <details
+              className="relative"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  event.currentTarget.open = false;
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary').focus();
+                }
+              }}
+            >
+              <summary
+                aria-label={`Menu akun ${displayName}`}
+                title={displayName}
+                className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-full bg-[#0075d8] text-xs font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden"
+              >
+                {initials}
+              </summary>
+
+              <button
+                type="button"
+                onClick={signOut}
+                className="absolute right-0 top-10 z-50 flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-700 shadow-md hover:bg-stone-50"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Keluar
               </button>
-            </>
+            </details>
           ) : (
-            <button type="button" onClick={openLogin} className="whitespace-nowrap rounded-lg bg-amber-800 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2">Masuk</button>
+            <button
+              type="button"
+              onClick={openLogin}
+              className="whitespace-nowrap rounded-lg bg-amber-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 sm:text-sm"
+            >
+              Masuk
+            </button>
           )}
 
-          {/* Mobile Toggle */}
+          {/* Tombol navigasi seluler */}
           <button
             type="button"
-            onClick={() => setIsOpen(!isOpen)}
-            className="xl:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100"
-            aria-label="Toggle Menu"
+            onClick={() => setIsOpen((open) => !open)}
+            aria-label={isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
+            className="rounded-lg p-2 text-stone-600 hover:bg-stone-100 xl:hidden"
           >
             {isOpen ? (
-              <X className="w-5 h-5" aria-hidden="true" />
+              <X className="h-5 w-5" aria-hidden="true" />
             ) : (
-              <Menu className="w-5 h-5" aria-hidden="true" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             )}
           </button>
         </div>
       </div>
 
-      {/* Mobile Dropdown */}
+      {/* Navigasi seluler */}
       {isOpen && (
         <nav
           id="mobile-navigation"
-          aria-label="Navigasi mobile"
-          className="xl:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-1"
+          aria-label="Navigasi seluler"
+          className="space-y-1 border-t border-stone-200 bg-white px-4 py-3 xl:hidden"
         >
-          {user && (
-            <div className="px-3 py-2 mb-1 text-xs font-medium text-stone-600 border-b border-stone-100 truncate">
-              Masuk sebagai <span className="font-semibold text-stone-900">{displayName}</span>
-            </div>
-          )}
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -147,10 +259,9 @@ export default function Navbar() {
               end={item.to === '/'}
               onClick={() => setIsOpen(false)}
               className={({ isActive }) =>
-                `block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-amber-100 text-amber-950'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
+                `block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
+                  ? 'bg-amber-100 text-amber-950'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
                 }`
               }
             >
