@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Accessibility, ShieldCheck, Menu, X } from 'lucide-react';
+import { Accessibility, ShieldCheck, Menu, X, LogOut } from 'lucide-react';
+import { useAuth } from '../auth/AuthContext';
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { session, openLogin, signOut } = useAuth();
+  const user = session?.user;
+  const displayName = user?.user_metadata?.full_name || user?.email || 'Akun';
   const [showAccessibility, setShowAccessibility] = useState(false);
   const [accessibility, setAccessibility] = useState(() => {
     try {
@@ -52,7 +56,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Menu */}
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Navigasi utama">
+        <nav className="hidden xl:flex items-center gap-1" aria-label="Navigasi utama">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -92,11 +96,24 @@ export default function Navbar() {
           </section>}
         </div>
 
+        <div className="flex items-center gap-2 shrink-0">
+          {user ? (
+            <>
+              <span className="hidden xl:block max-w-36 truncate text-xs font-medium text-stone-700" title={displayName}>{displayName}</span>
+              <button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+                <LogOut className="w-4 h-4" aria-hidden="true" /><span className="hidden sm:inline">Keluar</span>
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={openLogin} className="rounded-lg bg-amber-800 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2">Masuk</button>
+          )}
+        </div>
+
         {/* Mobile Toggle */}
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="lg:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100"
+          className="xl:hidden p-2 rounded-lg text-stone-600 hover:bg-stone-100"
           aria-label="Toggle Menu"
           aria-expanded={isOpen}
           aria-controls="mobile-navigation"
@@ -114,7 +131,7 @@ export default function Navbar() {
         <nav
           id="mobile-navigation"
           aria-label="Navigasi mobile"
-          className="lg:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-1"
+          className="xl:hidden border-t border-stone-200 bg-white px-4 py-3 space-y-1"
         >
           {navItems.map((item) => (
             <NavLink

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, Copy, HeartHandshake, MessageCircle, RotateCcw, UserRound } from 'lucide-react';
+import { ArrowRight, Copy, HeartHandshake, MessageCircle, RotateCcw, UserRound, BadgeCheck } from 'lucide-react';
 import { ARTICLES } from '../data/articles';
+import { useAuth } from '../auth/AuthContext';
 
 const PRINCIPLES = [
   { title: 'Dengarkan dengan hormat', text: 'Akui bahwa cerita dan pengalaman lokal bermakna bagi komunitas yang mewariskannya.' },
@@ -15,12 +16,15 @@ export default function DialoguePage() {
   const [articleId, setArticleId] = useState(ARTICLES.some((item) => item.id === initialId) ? initialId : ARTICLES[0]?.id || '');
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState('');
-  const [showLoginInfo, setShowLoginInfo] = useState(false);
+  const [identityMode, setIdentityMode] = useState('anonymous');
+  const { user, openLogin } = useAuth();
+  const accountName = user?.user_metadata?.full_name || user?.email || 'Akun Google';
   const article = useMemo(() => ARTICLES.find((item) => item.id === articleId), [articleId]);
 
   const copyDraft = async () => {
     if (!draft.trim()) return;
-    const message = `Saya memahami cerita atau pandangan ini memiliki makna bagi sebagian orang. ${draft.trim()} Mari kita melihat sumber dan konteksnya bersama-sama dengan saling menghormati.`;
+    const name = identityMode === 'anonymous' ? 'Anonim' : accountName;
+    const message = `Saya memahami cerita atau pandangan ini memiliki makna bagi sebagian orang. ${draft.trim()} Mari kita melihat sumber dan konteksnya bersama-sama dengan saling menghormati.\n\nDisiapkan oleh: ${name}`;
     try {
       await navigator.clipboard.writeText(message);
       setNotice('Draf tanggapan berhasil disalin.');
@@ -46,28 +50,32 @@ export default function DialoguePage() {
           <div className="mb-6 rounded-xl border border-stone-200 bg-stone-50 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-stone-900">Pilih cara berpartisipasi</p>
-                <p className="text-xs text-stone-600 mt-1">Anda bisa langsung lanjut secara anonim. Login tidak wajib untuk melihat atau menyusun draf.</p>
+                <p className="text-sm font-bold text-stone-900">Pilih identitas tanggapan</p>
+                <p className="text-xs text-stone-600 mt-1">Login pilihan. Anda bisa tetap menyusun draf sebagai anonim.</p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-200 px-2.5 py-1 text-[11px] font-semibold text-stone-700">
-                <UserRound className="w-3.5 h-3.5" aria-hidden="true" /> Anonim aktif
+                <UserRound className="w-3.5 h-3.5" aria-hidden="true" /> {identityMode === 'anonymous' ? 'Anonim dipilih' : 'Akun dipilih'}
               </span>
             </div>
-            <div className="mt-3 flex flex-col sm:flex-row gap-2">
-              <div className="flex-1 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-3">
-                <p className="text-sm font-semibold text-amber-950">Lanjut sebagai anonim</p>
-                <p className="text-xs text-amber-900/80 mt-0.5">Nama Anda tidak dicantumkan pada draf.</p>
-              </div>
-              <button type="button" onClick={() => setShowLoginInfo((value) => !value)} aria-expanded={showLoginInfo} className="inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/40">
-                <BadgeCheck className="w-4 h-4 text-amber-800" aria-hidden="true" /> Masuk
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="Pilih identitas tanggapan">
+              <button type="button" aria-pressed={identityMode === 'anonymous'} onClick={() => setIdentityMode('anonymous')} className={`rounded-lg border px-3.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 ${identityMode === 'anonymous' ? 'border-amber-400 bg-amber-50' : 'border-stone-200 bg-white hover:bg-stone-50'}`}>
+                <span className="block text-sm font-semibold text-stone-900">Lanjut anonim</span>
+                <span className="block text-xs text-stone-600 mt-0.5">Nama tidak dicantumkan.</span>
               </button>
+              {user ? (
+                <button type="button" aria-pressed={identityMode === 'account'} onClick={() => setIdentityMode('account')} className={`rounded-lg border px-3.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 ${identityMode === 'account' ? 'border-amber-400 bg-amber-50' : 'border-stone-200 bg-white hover:bg-stone-50'}`}>
+                  <span className="block text-sm font-semibold text-stone-900">Dengan akun</span>
+                  <span className="block text-xs text-stone-600 mt-0.5 truncate">{accountName}</span>
+                </button>
+              ) : (
+                <button type="button" onClick={openLogin} className="inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+                  <BadgeCheck className="w-4 h-4 text-amber-800" aria-hidden="true" /> Masuk dengan Google
+                </button>
+              )}
             </div>
-            {showLoginInfo && <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3.5" role="status">
-              <p className="text-sm font-semibold text-indigo-950">Login belum tersedia</p>
-              <p className="text-xs leading-relaxed text-indigo-950/80 mt-1">Akun belum terhubung ke layanan autentikasi. Anda tetap bisa memakai latihan ini secara anonim; draf tidak dikirim dan tidak menampilkan identitas.</p>
-              <button type="button" onClick={() => setShowLoginInfo(false)} className="mt-2 text-xs font-semibold text-indigo-900 underline underline-offset-2">Tutup</button>
-            </div>}
+            <p className="mt-3 text-[11px] leading-relaxed text-stone-500">Pilihan identitas hanya dicantumkan pada draf yang disalin. Tanggapan belum dikirim atau diterbitkan di situs.</p>
           </div>
+
           <div className="flex items-center gap-2 mb-4">
             <MessageCircle className="w-5 h-5 text-amber-800" aria-hidden="true" />
             <h2 className="text-lg font-bold text-stone-900">Latihan menanggapi perbedaan</h2>
