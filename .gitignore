@@ -10,6 +10,7 @@ dist/
 # Local audit & prompt files
 ANALISIS_REPO.md
 perintah.md
+hasil.md
 
 # OS & editor files
 .DS_Store
