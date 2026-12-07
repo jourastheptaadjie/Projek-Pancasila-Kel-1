@@ -43,7 +43,7 @@ export default function EducationPage() {
             return (
               <div key={idx} className="bg-white p-6 rounded-xl border border-stone-200 shadow-sm">
                 <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center mb-4">
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h3 className="font-bold text-stone-900 mb-2">{tip.title}</h3>
                 <p className="text-sm text-stone-600 leading-relaxed">{tip.desc}</p>
@@ -56,17 +56,26 @@ export default function EducationPage() {
       {/* Bagian 2: Glosarium Interaktif */}
       <section className="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8">
         <div className="flex items-center gap-2 mb-4">
-          <BookOpen className="w-5 h-5 text-amber-800" />
+          <BookOpen className="w-5 h-5 text-amber-800" aria-hidden="true" />
           <h2 className="text-xl font-bold text-stone-900">Glosarium Sejarah & Tradisi Lisan</h2>
         </div>
         <p className="text-sm text-stone-600 mb-6">
           Pilih istilah di bawah ini untuk membedakan konsep fakta historis dan warisan cerita rakyat agar tidak salah melabeli informasi:
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div
+          className="flex flex-wrap gap-2 mb-6"
+          role="tablist"
+          aria-label="Daftar istilah glosarium"
+        >
           {GLOSSARY_ITEMS.map((item, idx) => (
             <button
               key={item.term}
+              type="button"
+              role="tab"
+              id={`glossary-tab-${idx}`}
+              aria-selected={activeTerm === idx}
+              aria-controls={`glossary-panel-${idx}`}
               onClick={() => setActiveTerm(idx)}
               className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
                 activeTerm === idx
@@ -79,7 +88,12 @@ export default function EducationPage() {
           ))}
         </div>
 
-        <div className="p-5 rounded-xl bg-amber-50/70 border border-amber-200">
+        <div
+          role="tabpanel"
+          id={`glossary-panel-${activeTerm}`}
+          aria-labelledby={`glossary-tab-${activeTerm}`}
+          className="p-5 rounded-xl bg-amber-50/70 border border-amber-200"
+        >
           <h3 className="font-bold text-lg text-stone-900 mb-1">
             {GLOSSARY_ITEMS[activeTerm].term}
           </h3>

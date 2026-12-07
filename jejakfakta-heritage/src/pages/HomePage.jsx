@@ -10,7 +10,12 @@ export default function HomePage() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    navigate(`/direktori?q=${encodeURIComponent(query)}`);
+    const trimmed = query.trim();
+    if (!trimmed) {
+      navigate('/direktori');
+      return;
+    }
+    navigate(`/direktori?q=${encodeURIComponent(trimmed)}`);
   };
 
   return (
@@ -28,13 +33,17 @@ export default function HomePage() {
             Telusuri kebenaran unggahan sejarah viral, identifikasi konten rekayasa AI, dan pahami batas antara fakta historis dengan kekayaan tradisi lisan Nusantara.
           </p>
 
-          <form onSubmit={handleSearch} className="max-w-xl mx-auto flex gap-2">
+          <form onSubmit={handleSearch} className="max-w-xl mx-auto flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
-              <Search className="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search
+                className="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                aria-label="Cari klaim sejarah atau lokasi"
                 placeholder="Cek klaim sejarah, candi, atau legenda viral..."
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-stone-300 bg-white text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600"
               />
@@ -79,21 +88,21 @@ export default function HomePage() {
         {/* 3 Pilar Pendekatan */}
         <div className="mt-16 bg-stone-100 rounded-2xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div>
-            <BookOpen className="w-7 h-7 text-amber-800 mb-3" />
+            <BookOpen className="w-7 h-7 text-amber-800 mb-3" aria-hidden="true" />
             <h3 className="font-bold text-stone-900 mb-1">Berbasis Sumber Primer</h3>
             <p className="text-sm text-stone-600">
               Setiap verifikasi merujuk pada prasasti, arsip museum, serta publikasi ilmiah arkeologi dan sejarah.
             </p>
           </div>
           <div>
-            <Scale className="w-7 h-7 text-amber-800 mb-3" />
+            <Scale className="w-7 h-7 text-amber-800 mb-3" aria-hidden="true" />
             <h3 className="font-bold text-stone-900 mb-1">Tidak Mematikan Folklor</h3>
             <p className="text-sm text-stone-600">
               Mitos dan legenda lokal tidak dilabeli sebagai hoaks, melainkan ditempatkan sebagai warisan budaya takbenda.
             </p>
           </div>
           <div>
-            <Sparkles className="w-7 h-7 text-amber-800 mb-3" />
+            <Sparkles className="w-7 h-7 text-amber-800 mb-3" aria-hidden="true" />
             <h3 className="font-bold text-stone-900 mb-1">Deteksi Konten AI</h3>
             <p className="text-sm text-stone-600">
               Mengedukasi publik untuk mengenali manipulasi gambar dan narasi sejarah buatan kecerdasan buatan.

@@ -1,5 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Send, CheckCircle, MessageSquarePlus, ShieldAlert } from 'lucide-react';
+
+function isValidHttpUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+const INPUT_CLASS =
+  'w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40 focus:border-amber-700';
 
 export default function ReportPage() {
   const [mode, setMode] = useState('factcheck'); // 'factcheck' | 'folklore'
@@ -10,6 +22,7 @@ export default function ReportPage() {
     sourceUrl: '',
     description: ''
   });
+  const [urlError, setUrlError] = useState('');
   const [submissions, setSubmissions] = useState([
     {
       id: 1,
@@ -27,23 +40,63 @@ export default function ReportPage() {
     }
   ]);
   const [submittedNotice, setSubmittedNotice] = useState(false);
+  const noticeTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) {
+        clearTimeout(noticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleModeChange = (nextMode) => {
+    setMode(nextMode);
+    setUrlError('');
+    if (nextMode === 'folklore') {
+      setFormData((prev) => ({ ...prev, sourceUrl: '' }));
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.title.trim() || !formData.description.trim()) return;
+    const trimmedTitle = formData.title.trim();
+    const trimmedDescription = formData.description.trim();
+    const trimmedName = formData.name.trim();
+    const trimmedRegion = formData.region.trim();
+    const trimmedSourceUrl = mode === 'factcheck' ? formData.sourceUrl.trim() : '';
+
+    if (!trimmedTitle || !trimmedDescription) return;
+
+    if (mode === 'factcheck' && trimmedSourceUrl && !isValidHttpUrl(trimmedSourceUrl)) {
+      setUrlError('Masukkan tautan yang valid dengan protokol http:// atau https://.');
+      return;
+    }
+
+    setUrlError('');
 
     const newEntry = {
       id: Date.now(),
       type: mode,
-      title: formData.title,
-      region: formData.region || 'Nusantara',
+      name: trimmedName || 'Anonim',
+      title: trimmedTitle,
+      region: trimmedRegion || 'Nusantara',
+      sourceUrl: trimmedSourceUrl,
+      description: trimmedDescription,
       status: mode === 'factcheck' ? 'Menunggu Verifikasi' : 'Menunggu Kurasi Arsip'
     };
 
-    setSubmissions([newEntry, ...submissions]);
+    setSubmissions((prev) => [newEntry, ...prev]);
     setFormData({ name: '', region: '', title: '', sourceUrl: '', description: '' });
+
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+    }
     setSubmittedNotice(true);
-    setTimeout(() => setSubmittedNotice(false), 4000);
+    noticeTimerRef.current = setTimeout(() => {
+      setSubmittedNotice(false);
+      noticeTimerRef.current = null;
+    }, 4000);
   };
 
   return (
@@ -59,32 +112,42 @@ export default function ReportPage() {
         {/* Form Kiriman */}
         <div className="lg:col-span-3 bg-white p-6 rounded-2xl border border-stone-200">
           {/* Switcher Mode */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-xl mb-6">
+          <div
+            className="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-xl mb-6"
+            role="group"
+            aria-label="Pilih jenis kiriman"
+          >
             <button
               type="button"
-              onClick={() => setMode('factcheck')}
+              aria-pressed={mode === 'factcheck'}
+              onClick={() => handleModeChange('factcheck')}
               className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                 mode === 'factcheck' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
               }`}
             >
-              <ShieldAlert className="w-4 h-4 text-rose-600" />
+              <ShieldAlert className="w-4 h-4 text-rose-600" aria-hidden="true" />
               Ajukan Cek Fakta
             </button>
             <button
               type="button"
-              onClick={() => setMode('folklore')}
+              aria-pressed={mode === 'folklore'}
+              onClick={() => handleModeChange('folklore')}
               className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                 mode === 'folklore' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
               }`}
             >
-              <MessageSquarePlus className="w-4 h-4 text-indigo-600" />
+              <MessageSquarePlus className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               Bagikan Memori Lokal
             </button>
           </div>
 
           {submittedNotice && (
-            <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
-              <CheckCircle className="w-4 h-4 shrink-0" />
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2"
+            >
+              <CheckCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               Terima kasih! Kiriman Anda berhasil masuk ke daftar antrean kurasi.
             </div>
           )}
@@ -92,38 +155,44 @@ export default function ReportPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label htmlFor="report-name" className="block text-xs font-semibold text-stone-700 mb-1">
                   Nama Pengirim (Opsional)
                 </label>
                 <input
+                  id="report-name"
                   type="text"
+                  maxLength={80}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Anonim / Nama Anda"
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+                  className={INPUT_CLASS}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label htmlFor="report-region" className="block text-xs font-semibold text-stone-700 mb-1">
                   Asal Daerah / Lokasi Situs
                 </label>
                 <input
+                  id="report-region"
                   type="text"
+                  maxLength={80}
                   value={formData.region}
                   onChange={(e) => setFormData({ ...formData, region: e.target.value })}
                   placeholder="Contoh: Cirebon, Jawa Barat"
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+                  className={INPUT_CLASS}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">
+              <label htmlFor="report-title" className="block text-xs font-semibold text-stone-700 mb-1">
                 {mode === 'factcheck' ? 'Judul / Klaim yang Ingin Diperiksa *' : 'Judul Cerita Rakyat / Tradisi *'}
               </label>
               <input
+                id="report-title"
                 type="text"
                 required
+                maxLength={150}
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder={
@@ -131,36 +200,50 @@ export default function ReportPage() {
                     ? 'Contoh: Foto penemuan prasasti emas di...'
                     : 'Contoh: Asal-usul nama Desa...'
                 }
-                className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+                className={INPUT_CLASS}
               />
             </div>
 
             {mode === 'factcheck' && (
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                <label htmlFor="report-source-url" className="block text-xs font-semibold text-stone-700 mb-1">
                   Tautan Unggahan / Sumber Klaim
                 </label>
                 <input
+                  id="report-source-url"
                   type="url"
+                  maxLength={300}
                   value={formData.sourceUrl}
-                  onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, sourceUrl: e.target.value });
+                    if (urlError) setUrlError('');
+                  }}
+                  aria-invalid={Boolean(urlError)}
+                  aria-describedby={urlError ? 'report-source-url-error' : undefined}
                   placeholder="https://..."
-                  className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+                  className={`${INPUT_CLASS} ${urlError ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-500/30' : ''}`}
                 />
+                {urlError && (
+                  <p id="report-source-url-error" role="alert" className="mt-1 text-xs text-rose-700">
+                    {urlError}
+                  </p>
+                )}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">
+              <label htmlFor="report-description" className="block text-xs font-semibold text-stone-700 mb-1">
                 {mode === 'factcheck' ? 'Detail Klaim & Konteks *' : 'Narasi Cerita Rakyat Versi Lokal *'}
               </label>
               <textarea
+                id="report-description"
                 rows={4}
                 required
+                maxLength={1000}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Tuliskan detail informasi atau cerita secara lengkap..."
-                className="w-full px-3.5 py-2 rounded-lg border border-stone-300 text-sm"
+                className={INPUT_CLASS}
               />
             </div>
 
@@ -168,7 +251,7 @@ export default function ReportPage() {
               type="submit"
               className="w-full py-2.5 px-4 rounded-xl bg-amber-800 hover:bg-amber-900 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4" aria-hidden="true" />
               {mode === 'factcheck' ? 'Kirim Laporan Verifikasi' : 'Kirim ke Arsip Memori Lokal'}
             </button>
           </form>
@@ -191,8 +274,16 @@ export default function ReportPage() {
                 </span>
                 <span className="text-xs text-stone-500">{item.region}</span>
               </div>
-              <p className="text-sm font-semibold text-stone-900 mb-2">{item.title}</p>
-              <p className="text-xs text-amber-800 font-medium">Status: {item.status}</p>
+              <p className="text-sm font-semibold text-stone-900 mb-1.5">{item.title}</p>
+              {item.description && (
+                <p className="text-xs text-stone-600 line-clamp-2 mb-2 leading-relaxed">
+                  {item.description}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                <span className="text-stone-500">Pengirim: {item.name || 'Anonim'}</span>
+                <span className="text-amber-800 font-medium">Status: {item.status}</span>
+              </div>
             </div>
           ))}
         </div>
