@@ -1,17 +1,138 @@
-import React from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, AlertCircle, CheckCircle2, HeartHandshake, BookMarked } from 'lucide-react';
-import { ARTICLES } from '../data/heritageData';
+import {
+  ArrowLeft,
+  AlertCircle,
+  CheckCircle2,
+  HeartHandshake,
+  BookMarked,
+  Copy,
+  Check,
+} from 'lucide-react';
+import { ARTICLES } from '../data/articles';
+import { STATUS_CONFIG } from '../data/statusConfig';
 import StatusBadge from '../components/StatusBadge';
+import ArticleCard from '../components/ArticleCard';
+import { formatTanggalIndonesia } from '../utils/formatDate';
+
+const REFERENCE_TYPE_STYLES = {
+  Arsip: 'bg-amber-50 text-amber-900 border-amber-200',
+  Jurnal: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  Buku: 'bg-stone-100 text-stone-700 border-stone-200',
+  Lembaga: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+};
+
+function buildEthicalShareText(article) {
+  const statusLabel = STATUS_CONFIG[article.status]?.label || 'Belum Terverifikasi';
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
+
+  const lines = [
+    `[Klarifikasi Etis — JejakFakta Heritage]`,
+    `Status: ${statusLabel}`,
+    `Topik: ${article.title}`,
+    '',
+    `Ringkasan Telaah:`,
+    article.summary,
+  ];
+
+  if (article.culturalContext) {
+    lines.push('', `Catatan Konteks Budaya:`, article.culturalContext);
+  }
+
+  if (currentUrl) {
+    lines.push('', `Baca telaah lengkap & sumber rujukan:`, currentUrl);
+  }
+
+  lines.push('', 'Mari saling berbagi informasi sejarah dengan akurat sekaligus tetap menghormati memori lokal.');
+  return lines.join('\n');
+}
+
+async function copyTextSafely(text) {
+  if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Lanjut ke fallback textarea di bawah
+    }
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export default function ArticleDetailPage() {
   const { slug } = useParams();
   const article = ARTICLES.find((item) => item.id === slug);
 
+  const [copyState, setCopyState] = useState('idle'); // 'idle' | 'copied' | 'error'
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    setCopyState('idle');
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const relatedArticles = useMemo(() => {
+    if (!article) return [];
+    return ARTICLES.filter((item) => item.id !== article.id)
+      .map((item) => {
+        let score = 0;
+        if (item.category === article.category) score += 2;
+        if (item.status === article.status) score += 1;
+        return { item, score };
+      })
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return b.item.publishedAt.localeCompare(a.item.publishedAt);
+      })
+      .slice(0, 2)
+      .map(({ item }) => item);
+  }, [article]);
+
+  const handleCopyClarification = async () => {
+    if (!article) return;
+    const text = buildEthicalShareText(article);
+    const success = await copyTextSafely(text);
+
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+    }
+
+    setCopyState(success ? 'copied' : 'error');
+    copyTimerRef.current = setTimeout(() => {
+      setCopyState('idle');
+      copyTimerRef.current = null;
+    }, 3000);
+  };
+
   if (!article) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl font-bold text-stone-900 mb-2">Artikel tidak ditemukan</h2>
+        <h1 className="text-2xl font-bold text-stone-900 mb-2">Artikel tidak ditemukan</h1>
         <Link to="/direktori" className="text-amber-800 font-semibold hover:underline">
           ← Kembali ke Direktori
         </Link>
@@ -20,85 +141,161 @@ export default function ArticleDetailPage() {
   }
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-      <Link
-        to="/direktori"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900 mb-6"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Kembali ke Direktori
-      </Link>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+      <article className="max-w-3xl mx-auto">
+        <Link
+          to="/direktori"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900 mb-6"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Kembali ke Direktori
+        </Link>
 
-      <div className="mb-6">
-        <div className="flex flex-wrap items-center gap-3 mb-3">
-          <StatusBadge status={article.status} size="lg" />
-          <span className="text-sm text-stone-500">
-            {article.region} • {article.date}
-          </span>
-        </div>
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-stone-900 leading-tight">
-          {article.title}
-        </h1>
-      </div>
-
-      {/* Kotak Klaim yang Beredar */}
-      <div className="bg-stone-100 border-l-4 border-stone-400 p-5 rounded-r-xl mb-8">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-          <AlertCircle className="w-4 h-4" />
-          Klaim / Narasi yang Beredar
-        </div>
-        <p className="text-stone-800 italic">"{article.claimSource}"</p>
-      </div>
-
-      {/* Ringkasan Kesimpulan */}
-      <section className="mb-8">
-        <h2 className="text-xl font-bold text-stone-900 mb-2">Kesimpulan Telaah</h2>
-        <p className="text-stone-700 leading-relaxed bg-white p-5 rounded-xl border border-stone-200">
-          {article.summary}
-        </p>
-      </section>
-
-      {/* Hasil Penelusuran & Bukti */}
-      <section className="mb-8">
-        <h2 className="text-xl font-bold text-stone-900 mb-3 flex items-center gap-2">
-          <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-          Hasil Penelusuran & Bukti
-        </h2>
-        <ul className="space-y-3 bg-white p-6 rounded-xl border border-stone-200">
-          {article.investigation.map((point, idx) => (
-            <li key={idx} className="flex items-start gap-3 text-stone-700 leading-relaxed">
-              <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                {idx + 1}
+        <div className="mb-6">
+          <div className="flex flex-wrap items-center gap-2.5 mb-3">
+            <StatusBadge status={article.status} size="lg" />
+            {article.category && (
+              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-stone-100 text-stone-700 border border-stone-200">
+                {article.category}
               </span>
-              <span>{point}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+            )}
+            <span className="text-sm text-stone-500">
+              {article.region} • {formatTanggalIndonesia(article.publishedAt)}
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-stone-900 leading-tight">
+            {article.title}
+          </h1>
+        </div>
 
-      {/* Sorotan Etis: Konteks Budaya & Memori Lokal */}
-      <section className="mb-8 bg-indigo-50/70 border border-indigo-200 p-6 rounded-2xl">
-        <h2 className="text-lg font-bold text-indigo-950 mb-2 flex items-center gap-2">
-          <HeartHandshake className="w-5 h-5 text-indigo-700" />
-          Konteks Budaya & Menghargai Memori Lokal
-        </h2>
-        <p className="text-indigo-950/90 text-sm sm:text-base leading-relaxed">
-          {article.culturalContext}
-        </p>
-      </section>
+        {/* Kotak Klaim yang Beredar */}
+        <div className="bg-stone-100 border-l-4 border-stone-400 p-5 rounded-r-xl mb-8">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500 mb-1.5">
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
+            Klaim / Narasi yang Beredar
+          </div>
+          <p className="text-stone-800 italic">"{article.claimSource}"</p>
+        </div>
 
-      {/* Daftar Pustaka */}
-      <section className="border-t border-stone-200 pt-6">
-        <h3 className="text-sm font-bold text-stone-900 mb-2 flex items-center gap-1.5">
-          <BookMarked className="w-4 h-4 text-stone-600" />
-          Sumber & Referensi Rujukan
-        </h3>
-        <ul className="list-disc list-inside text-sm text-stone-600 space-y-1">
-          {article.references.map((ref, idx) => (
-            <li key={idx}>{ref}</li>
-          ))}
-        </ul>
-      </section>
-    </article>
+        {/* Ringkasan Kesimpulan + Aksi Salin Klarifikasi Etis */}
+        <section className="mb-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+            <h2 className="text-xl font-bold text-stone-900">Kesimpulan Telaah</h2>
+            <button
+              type="button"
+              onClick={handleCopyClarification}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors focus:outline-none focus:ring-2 focus:ring-amber-600/40 ${
+                copyState === 'copied'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-50'
+              }`}
+            >
+              {copyState === 'copied' ? (
+                <>
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  Tersalin!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  Salin Klarifikasi Etis
+                </>
+              )}
+            </button>
+          </div>
+          <div className="sr-only" role="status" aria-live="polite">
+            {copyState === 'copied' && 'Teks klarifikasi etis berhasil disalin ke papan klip.'}
+            {copyState === 'error' && 'Gagal menyalin otomatis. Silakan salin teks secara manual.'}
+          </div>
+          {copyState === 'error' && (
+            <p className="text-xs text-rose-700 mb-2">
+              Browser tidak mengizinkan salin otomatis. Anda dapat menyalin ringkasan di bawah secara manual.
+            </p>
+          )}
+          <p className="text-stone-700 leading-relaxed bg-white p-5 rounded-xl border border-stone-200">
+            {article.summary}
+          </p>
+        </section>
+
+        {/* Hasil Penelusuran & Bukti */}
+        <section className="mb-8">
+          <h2 className="text-xl font-bold text-stone-900 mb-3 flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-emerald-700" aria-hidden="true" />
+            Hasil Penelusuran & Bukti
+          </h2>
+          <ul className="space-y-3 bg-white p-6 rounded-xl border border-stone-200">
+            {article.investigation.map((point, idx) => (
+              <li key={idx} className="flex items-start gap-3 text-stone-700 leading-relaxed">
+                <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-900 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  {idx + 1}
+                </span>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Sorotan Etis: Konteks Budaya & Memori Lokal */}
+        <section className="mb-8 bg-indigo-50/70 border border-indigo-200 p-6 rounded-2xl">
+          <h2 className="text-lg font-bold text-indigo-950 mb-2 flex items-center gap-2">
+            <HeartHandshake className="w-5 h-5 text-indigo-700" aria-hidden="true" />
+            Konteks Budaya & Menghargai Memori Lokal
+          </h2>
+          <p className="text-indigo-950/90 text-sm sm:text-base leading-relaxed">
+            {article.culturalContext}
+          </p>
+        </section>
+
+        {/* Daftar Pustaka Terstruktur */}
+        <section className="border-t border-stone-200 pt-6">
+          <h2 className="text-base font-bold text-stone-900 mb-3 flex items-center gap-1.5">
+            <BookMarked className="w-4 h-4 text-stone-600" aria-hidden="true" />
+            Sumber & Referensi Rujukan
+          </h2>
+          <ul className="space-y-2.5">
+            {article.references.map((ref, idx) => {
+              const typeBadgeStyle =
+                REFERENCE_TYPE_STYLES[ref.type] || 'bg-stone-100 text-stone-700 border-stone-200';
+              return (
+                <li
+                  key={idx}
+                  className="bg-white p-3.5 rounded-xl border border-stone-200 flex flex-col sm:flex-row sm:items-start gap-2.5"
+                >
+                  <span
+                    className={`inline-block self-start shrink-0 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${typeBadgeStyle}`}
+                  >
+                    {ref.type}
+                  </span>
+                  <div className="text-sm text-stone-700 leading-snug">
+                    <p className="font-semibold text-stone-900">{ref.title}</p>
+                    <p className="text-xs text-stone-500 mt-0.5">
+                      {ref.publisher}
+                      {ref.year ? ` (${ref.year})` : ''}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </article>
+
+      {/* Telaah Terkait */}
+      {relatedArticles.length > 0 && (
+        <section className="mt-14 pt-8 border-t border-stone-200">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-xl font-bold text-stone-900">Telaah Terkait</h2>
+            <Link to="/direktori" className="text-sm font-semibold text-amber-800 hover:underline">
+              Jelajahi Direktori →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {relatedArticles.map((related) => (
+              <ArticleCard key={related.id} article={related} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

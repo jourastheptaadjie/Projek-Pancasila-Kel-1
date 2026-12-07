@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Eye, Bot, FileSearch, BookOpen } from 'lucide-react';
-import { GLOSSARY_ITEMS } from '../data/heritageData';
+import { GLOSSARY_ITEMS } from '../data/glossary';
+import HeritageQuiz from '../components/HeritageQuiz';
 
 export default function EducationPage() {
   const [activeTerm, setActiveTerm] = useState(0);
@@ -54,7 +55,7 @@ export default function EducationPage() {
       </section>
 
       {/* Bagian 2: Glosarium Interaktif */}
-      <section className="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8">
+      <section className="bg-white rounded-2xl border border-stone-200 p-6 sm:p-8 mb-14">
         <div className="flex items-center gap-2 mb-4">
           <BookOpen className="w-5 h-5 text-amber-800" aria-hidden="true" />
           <h2 className="text-xl font-bold text-stone-900">Glosarium Sejarah & Tradisi Lisan</h2>
@@ -101,6 +102,19 @@ export default function EducationPage() {
             {GLOSSARY_ITEMS[activeTerm].definition}
           </p>
         </div>
+      </section>
+
+      {/* Bagian 3: Mini Kuis Interaktif */}
+      <section aria-labelledby="quiz-section-heading">
+        <div className="mb-4">
+          <h2 id="quiz-section-heading" className="text-xl font-bold text-stone-900 mb-1">
+            Uji Kepekaan: Fakta, Memori Lokal, Hoaks, atau AI?
+          </h2>
+          <p className="text-sm text-stone-600">
+            Latih kemampuan Anda memilah klaim sejarah viral dan menghormati tradisi lisan melalui 6 studi kasus singkat Nusantara.
+          </p>
+        </div>
+        <HeritageQuiz />
       </section>
     </div>
   );

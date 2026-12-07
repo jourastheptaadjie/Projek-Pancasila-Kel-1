@@ -1,12 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Search, BookOpen, Sparkles, Scale } from 'lucide-react';
-import { ARTICLES, STATUS_CONFIG } from '../data/heritageData';
+import { Search, BookOpen, Sparkles, Scale, ArrowUpRight } from 'lucide-react';
+import { ARTICLES } from '../data/articles';
+import { STATUS_CONFIG } from '../data/statusConfig';
 import ArticleCard from '../components/ArticleCard';
 
 export default function HomePage() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+
+  const statusCounts = useMemo(() => {
+    return ARTICLES.reduce((acc, article) => {
+      acc[article.status] = (acc[article.status] || 0) + 1;
+      return acc;
+    }, {});
+  }, []);
+
+  const latestArticles = useMemo(() => {
+    return [...ARTICLES]
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+      .slice(0, 4);
+  }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -61,14 +75,30 @@ export default function HomePage() {
       {/* Kategori Label */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-14">
-          {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
-            <div key={key} className="p-4 rounded-xl bg-white border border-stone-200">
-              <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 ${cfg.bg} ${cfg.text}`}>
-                {cfg.label}
-              </span>
-              <p className="text-xs text-stone-600 leading-relaxed">{cfg.description}</p>
-            </div>
-          ))}
+          {Object.entries(STATUS_CONFIG).map(([key, cfg]) => {
+            const count = statusCounts[key] || 0;
+            return (
+              <Link
+                key={key}
+                to={`/direktori?status=${encodeURIComponent(key)}`}
+                className="group block p-4 rounded-xl bg-white border border-stone-200 hover:border-amber-300 hover:shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-600/40"
+              >
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${cfg.bg} ${cfg.text}`}>
+                    {cfg.label}
+                  </span>
+                  <ArrowUpRight
+                    className="w-4 h-4 text-stone-400 group-hover:text-amber-800 transition-colors shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="text-xs text-stone-600 leading-relaxed mb-3">{cfg.description}</p>
+                <span className="text-xs font-semibold text-amber-800">
+                  {count} telaah
+                </span>
+              </Link>
+            );
+          })}
         </div>
 
         {/* Sorotan Klarifikasi Terbaru */}
@@ -80,7 +110,7 @@ export default function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {ARTICLES.slice(0, 4).map((article) => (
+          {latestArticles.map((article) => (
             <ArticleCard key={article.id} article={article} />
           ))}
         </div>

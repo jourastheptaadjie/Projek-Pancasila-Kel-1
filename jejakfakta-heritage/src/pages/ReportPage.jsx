@@ -1,5 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Send, CheckCircle, MessageSquarePlus, ShieldAlert } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  Send,
+  CheckCircle,
+  MessageSquarePlus,
+  ShieldAlert,
+  Trash2,
+  Info,
+} from 'lucide-react';
+import {
+  getSubmissions,
+  addSubmission,
+  deleteSubmission,
+} from '../services/submissionService';
+import { formatTanggalIndonesia } from '../utils/formatDate';
 
 function isValidHttpUrl(value) {
   try {
@@ -15,6 +28,7 @@ const INPUT_CLASS =
 
 export default function ReportPage() {
   const [mode, setMode] = useState('factcheck'); // 'factcheck' | 'folklore'
+  const [queueFilter, setQueueFilter] = useState('all'); // 'all' | 'factcheck' | 'folklore'
   const [formData, setFormData] = useState({
     name: '',
     region: '',
@@ -23,22 +37,7 @@ export default function ReportPage() {
     description: ''
   });
   const [urlError, setUrlError] = useState('');
-  const [submissions, setSubmissions] = useState([
-    {
-      id: 1,
-      type: 'factcheck',
-      title: 'Klaim video penemuan harta karun kerajaan di dasar Sungai Musi',
-      region: 'Sumatera Selatan',
-      status: 'Dalam Penelusuran Tim'
-    },
-    {
-      id: 2,
-      type: 'folklore',
-      title: 'Versi lisan asal-usul tradisi Nyadran di lereng Merbabu',
-      region: 'Jawa Tengah',
-      status: 'Terarsipkan di Ruang Memori'
-    }
-  ]);
+  const [submissions, setSubmissions] = useState(() => getSubmissions());
   const [submittedNotice, setSubmittedNotice] = useState(false);
   const noticeTimerRef = useRef(null);
 
@@ -49,6 +48,23 @@ export default function ReportPage() {
       }
     };
   }, []);
+
+  const filteredSubmissions = useMemo(() => {
+    if (queueFilter === 'all') return submissions;
+    return submissions.filter((item) => item.type === queueFilter);
+  }, [submissions, queueFilter]);
+
+  const queueCounts = useMemo(() => {
+    return submissions.reduce(
+      (acc, item) => {
+        acc.all += 1;
+        if (item.type === 'factcheck') acc.factcheck += 1;
+        if (item.type === 'folklore') acc.folklore += 1;
+        return acc;
+      },
+      { all: 0, factcheck: 0, folklore: 0 }
+    );
+  }, [submissions]);
 
   const handleModeChange = (nextMode) => {
     setMode(nextMode);
@@ -75,18 +91,16 @@ export default function ReportPage() {
 
     setUrlError('');
 
-    const newEntry = {
-      id: Date.now(),
+    const updatedList = addSubmission({
       type: mode,
       name: trimmedName || 'Anonim',
       title: trimmedTitle,
       region: trimmedRegion || 'Nusantara',
       sourceUrl: trimmedSourceUrl,
       description: trimmedDescription,
-      status: mode === 'factcheck' ? 'Menunggu Verifikasi' : 'Menunggu Kurasi Arsip'
-    };
+    });
 
-    setSubmissions((prev) => [newEntry, ...prev]);
+    setSubmissions(updatedList);
     setFormData({ name: '', region: '', title: '', sourceUrl: '', description: '' });
 
     if (noticeTimerRef.current) {
@@ -97,6 +111,11 @@ export default function ReportPage() {
       setSubmittedNotice(false);
       noticeTimerRef.current = null;
     }, 4000);
+  };
+
+  const handleDeleteSubmission = (id) => {
+    const updatedList = deleteSubmission(id);
+    setSubmissions(updatedList);
   };
 
   return (
@@ -110,7 +129,7 @@ export default function ReportPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* Form Kiriman */}
-        <div className="lg:col-span-3 bg-white p-6 rounded-2xl border border-stone-200">
+        <div className="lg:col-span-3 bg-white p-6 rounded-2xl border border-stone-200 self-start">
           {/* Switcher Mode */}
           <div
             className="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-xl mb-6"
@@ -259,33 +278,93 @@ export default function ReportPage() {
 
         {/* Daftar Antrean Terbaru */}
         <div className="lg:col-span-2 space-y-4">
-          <h2 className="text-lg font-bold text-stone-900">Antrean Kurasi Publik</h2>
-          {submissions.map((item) => (
-            <div key={item.id} className="bg-white p-4 rounded-xl border border-stone-200">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                    item.type === 'factcheck'
-                      ? 'bg-rose-100 text-rose-800'
-                      : 'bg-indigo-100 text-indigo-800'
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-stone-900">Antrean Kurasi Publik</h2>
+            <div className="flex items-center gap-1" role="group" aria-label="Filter antrean kurasi">
+              {[
+                { key: 'all', label: `Semua (${queueCounts.all})` },
+                { key: 'factcheck', label: `Cek Fakta (${queueCounts.factcheck})` },
+                { key: 'folklore', label: `Memori Lokal (${queueCounts.folklore})` },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={queueFilter === tab.key}
+                  onClick={() => setQueueFilter(tab.key)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                    queueFilter === tab.key
+                      ? 'bg-amber-800 text-white'
+                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                   }`}
                 >
-                  {item.type === 'factcheck' ? 'Cek Fakta' : 'Memori Lokal'}
-                </span>
-                <span className="text-xs text-stone-500">{item.region}</span>
-              </div>
-              <p className="text-sm font-semibold text-stone-900 mb-1.5">{item.title}</p>
-              {item.description && (
-                <p className="text-xs text-stone-600 line-clamp-2 mb-2 leading-relaxed">
-                  {item.description}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
-                <span className="text-stone-500">Pengirim: {item.name || 'Anonim'}</span>
-                <span className="text-amber-800 font-medium">Status: {item.status}</span>
-              </div>
+                  {tab.label}
+                </button>
+              ))}
             </div>
-          ))}
+          </div>
+
+          <p className="text-xs text-stone-500 bg-stone-100 border border-stone-200 rounded-lg px-3 py-2 flex items-start gap-2 leading-relaxed">
+            <Info className="w-3.5 h-3.5 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Catatan: Antrean kiriman saat ini tersimpan secara lokal di perangkat browser Anda (simulasi prototipe) dan belum dikirim ke server pusat.
+            </span>
+          </p>
+
+          {filteredSubmissions.length > 0 ? (
+            filteredSubmissions.map((item) => {
+              const formattedDate =
+                item.createdAt && item.createdAt.length >= 10
+                  ? formatTanggalIndonesia(item.createdAt.slice(0, 10))
+                  : '';
+
+              return (
+                <div key={item.id} className="bg-white p-4 rounded-xl border border-stone-200">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                        item.type === 'factcheck'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-indigo-100 text-indigo-800'
+                      }`}
+                    >
+                      {item.type === 'factcheck' ? 'Cek Fakta' : 'Memori Lokal'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-stone-500">{item.region}</span>
+                      {!item.isDemo && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSubmission(item.id)}
+                          aria-label={`Hapus kiriman ${item.title}`}
+                          title="Hapus kiriman Anda"
+                          className="p-1 rounded-md text-stone-400 hover:text-rose-700 hover:bg-rose-50 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-600/40"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm font-semibold text-stone-900 mb-1.5">{item.title}</p>
+                  {item.description && (
+                    <p className="text-xs text-stone-600 line-clamp-2 mb-2 leading-relaxed">
+                      {item.description}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                    <span className="text-stone-500">
+                      Pengirim: {item.name || 'Anonim'}
+                      {formattedDate ? ` • ${formattedDate}` : ''}
+                    </span>
+                    <span className="text-amber-800 font-medium">Status: {item.status}</span>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="bg-white p-6 rounded-xl border border-stone-200 text-center text-xs text-stone-500">
+              Belum ada kiriman pada kategori antrean ini.
+            </div>
+          )}
         </div>
       </div>
     </div>
