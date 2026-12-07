@@ -1,14 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Accessibility, ShieldCheck, Menu, X, LogOut } from 'lucide-react';
+import { Accessibility, ChevronDown, ShieldCheck, Menu, X, LogOut } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'A';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { session, openLogin, signOut } = useAuth();
   const user = session?.user;
   const displayName = user?.user_metadata?.full_name || user?.email || 'Akun';
+  const initials = getInitials(displayName);
   const [showAccessibility, setShowAccessibility] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const accountMenuRef = useRef(null);
   const [accessibility, setAccessibility] = useState(() => {
     try {
       return { largeText: false, highContrast: false, reduceMotion: false, ...JSON.parse(localStorage.getItem('jejakfakta-a11y') || '{}') };
@@ -24,6 +34,30 @@ export default function Navbar() {
     root.classList.toggle('a11y-reduce-motion', accessibility.reduceMotion);
     try { localStorage.setItem('jejakfakta-a11y', JSON.stringify(accessibility)); } catch { /* Preference storage is optional */ }
   }, [accessibility]);
+
+  useEffect(() => {
+    if (!user) setShowAccountMenu(false);
+  }, [user]);
+
+  useEffect(() => {
+    if (!showAccountMenu) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target)) {
+        setShowAccountMenu(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setShowAccountMenu(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showAccountMenu]);
 
   const toggleAccessibility = (key) => {
     setAccessibility((current) => ({ ...current, [key]: !current[key] }));
@@ -76,7 +110,7 @@ export default function Navbar() {
         </nav>
 
         <div className="relative">
-          <button type="button" onClick={() => setShowAccessibility((open) => !open)} aria-expanded={showAccessibility} aria-controls="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="p-2 rounded-lg text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
+          <button type="button" onClick={() => { setShowAccessibility((open) => !open); setShowAccountMenu(false); }} aria-expanded={showAccessibility} aria-controls="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="p-2 rounded-lg text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
             <Accessibility className="w-5 h-5" aria-hidden="true" />
           </button>
           {showAccessibility && <section id="accessibility-panel" aria-label="Pengaturan aksesibilitas" className="absolute right-0 top-12 z-50 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-4 shadow-xl">
@@ -96,13 +130,45 @@ export default function Navbar() {
           </section>}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="relative flex items-center gap-2 shrink-0" ref={accountMenuRef}>
           {user ? (
             <>
-              <span className="hidden xl:block max-w-36 truncate text-xs font-medium text-stone-700" title={displayName}>{displayName}</span>
-              <button type="button" onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700">
-                <LogOut className="w-4 h-4" aria-hidden="true" /><span className="hidden sm:inline">Keluar</span>
+              <button
+                type="button"
+                onClick={() => { setShowAccountMenu((open) => !open); setShowAccessibility(false); }}
+                aria-expanded={showAccountMenu}
+                aria-controls="account-menu-panel"
+                aria-label={`Menu akun ${displayName}`}
+                title={displayName}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-stone-700 hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700"
+              >
+                <span className="w-6 h-6 rounded-full bg-amber-800 text-amber-50 text-[11px] font-bold flex items-center justify-center shrink-0" aria-hidden="true">
+                  {initials}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-stone-500 transition-transform ${showAccountMenu ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
+              {showAccountMenu && (
+                <section
+                  id="account-menu-panel"
+                  aria-label="Menu akun"
+                  className="absolute right-0 top-12 z-50 w-[min(16rem,calc(100vw-2rem))] rounded-xl border border-stone-200 bg-white p-2 shadow-xl"
+                >
+                  <div className="px-2.5 py-2 border-b border-stone-100">
+                    <p className="text-sm font-semibold text-stone-900 truncate" title={displayName}>{displayName}</p>
+                    {user?.email && user.email !== displayName && (
+                      <p className="text-xs text-stone-500 truncate mt-0.5" title={user.email}>{user.email}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setShowAccountMenu(false); signOut(); }}
+                    className="mt-1 w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700"
+                  >
+                    <LogOut className="w-4 h-4" aria-hidden="true" />
+                    <span>Keluar</span>
+                  </button>
+                </section>
+              )}
             </>
           ) : (
             <button type="button" onClick={openLogin} className="rounded-lg bg-amber-800 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2">Masuk</button>
